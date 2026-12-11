@@ -7,21 +7,34 @@ import django.db.models.deletion
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
-        ('repository', '0030_merge_20220613_1628'),
+        ("repository", "0030_merge_20220613_1628"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='RepoEZIDSettings',
+            name="RepoEZIDSettings",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('ezid_shoulder', models.CharField(max_length=50)),
-                ('ezid_owner', models.CharField(max_length=50)),
-                ('repo', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, to='repository.Repository')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("ezid_shoulder", models.CharField(max_length=50)),
+                ("ezid_owner", models.CharField(max_length=50)),
+                (
+                    "repo",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="repository.Repository",
+                    ),
+                ),
             ],
         ),
     ]

@@ -1,6 +1,7 @@
 """
 EZID plugin tests module
 """
+
 # pylint: disable=line-too-long
 import re
 from datetime import datetime
@@ -24,8 +25,7 @@ from plugins.ezid.models import RepoEZIDSettings
 
 FROZEN_DATETIME = timezone.make_aware(timezone.datetime(2023, 1, 1, 0, 0, 0))
 
-JOURNAL_XML = \
-"""
+JOURNAL_XML = """
 <?xml version="1.0" encoding="UTF-8"?>
 <doi_batch xmlns="http://www.crossref.org/schema/5.3.1"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -56,7 +56,7 @@ JOURNAL_XML = \
                     <person_name contributor_role="author" sequence="first">
                         <given_name>Author A</given_name>
                         <surname>User</surname>
-                        <ORCID>https://orcid.org/1234-5678-9012-345X</ORCID>
+                        <ORCID>https://orcid.org/{orcid}</ORCID>
                     </person_name>
                 </contributors>
                 {license_xml}
@@ -71,8 +71,7 @@ JOURNAL_XML = \
 </doi_batch>
 """
 
-DOWNLOAD_XML = \
-"""
+DOWNLOAD_XML = """
 <collection property="text-mining">
     <item>
         <resource mime_type="application/pdf">https://escholarship.org/content/qtqtXXXXXX/qtqtXXXXXX.pdf</resource>
@@ -80,8 +79,7 @@ DOWNLOAD_XML = \
 </collection>
 """
 
-BOOK_XML = \
-"""
+BOOK_XML = """
 <?xml version="1.0" encoding="UTF-8"?>
 <doi_batch xmlns="http://www.crossref.org/schema/5.3.1"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -123,7 +121,7 @@ BOOK_XML = \
                     <person_name contributor_role="author" sequence="first">
                         <given_name>Author A</given_name>
                         <surname>User</surname>
-                        <ORCID>https://orcid.org/1234-5678-9012-345X</ORCID>
+                        <ORCID>https://orcid.org/{orcid}</ORCID>
                     </person_name>
                 </contributors>
                 <titles>
@@ -158,7 +156,7 @@ PREPRINT_XML = """
         <person_name contributor_role="author" sequence="first">
             <given_name>User</given_name>
             <surname>One</surname>
-            <ORCID>https://orcid.org/0000-0001-2345-6789</ORCID>
+            <ORCID>https://orcid.org/{}</ORCID>
         </person_name>
     </contributors>
     <titles>
@@ -183,52 +181,56 @@ PREPRINT_XML = """
         <resource>https://escholarship.org/</resource>
         <collection property="text-mining">
             <item>
-                <resource mime_type="application/pdf">http://localhost/testrepo{}</resource>
+                <resource mime_type="application/pdf">{}</resource>
             </item>
         </collection>
     </doi_data>
 </posted_content>
 """
 
-PAYLOAD = 'crossref: {}\n_crossref: yes\n_profile: crossref\n_target: {}\n_owner: {}'
+PAYLOAD = "crossref: {}\n_crossref: yes\n_profile: crossref\n_target: {}\n_owner: {}"
 
-EZID_PATH = 'id/doi:10.9999/TEST'
-EZID_USERNAME = 'username'
-EZID_ENDPOINT_URL = 'https://test.org/'
-EZID_PASSWORD = 'password'
+EZID_PATH = "id/doi:10.9999/TEST"
+EZID_USERNAME = "username"
+EZID_ENDPOINT_URL = "https://test.org/"
+EZID_PASSWORD = "password"
+
 
 class EZIDJournalTest(TestCase):
     """Test EZID DOI registration for journal articles"""
+
     def setUp(self):
-        call_command('install_plugins', 'ezid')
+        call_command("install_plugins", "ezid")
         self.user = helpers.create_user("user1@test.edu")
         self.press = helpers.create_press()
         self.journal, _ = helpers.create_journals()
         self.article = helpers.create_article(
-            self.journal,
-            with_author=True,
-            remote_url="https://test.org/qtXXXXXX"
+            self.journal, with_author=True, remote_url="https://test.org/qtXXXXXX"
         )
-        self.license = Licence(name="license_test", short_name="lt", url="https://test.cc.org")
+        self.license = Licence(
+            name="license_test", short_name="lt", url="https://test.cc.org"
+        )
         self.license.save()
-        isettings = {"crossref_name": "crossref_test",
-                     "crossref_email": "user1@test.edu",
-                     "crossref_registrant": "crossref_registrant"}
-        self.save_settings('Identifiers', self.journal, isettings)
+        isettings = {
+            "crossref_name": "crossref_test",
+            "crossref_email": "user1@test.edu",
+            "crossref_registrant": "crossref_registrant",
+        }
+        self.save_settings("Identifiers", self.journal, isettings)
         esettings = {
             "ezid_plugin_endpoint_url": "https://test.org/",
-            "ezid_plugin_username":  "username",
-            "ezid_plugin_password": "password"
+            "ezid_plugin_username": "username",
+            "ezid_plugin_password": "password",
         }
-        self.save_settings('plugin:ezid', self.journal, esettings)
+        self.save_settings("plugin:ezid", self.journal, esettings)
 
-        setting_handler.save_setting('general', 'journal_issn', self.article.journal, "1111-1111")
+        setting_handler.save_setting(
+            "general", "journal_issn", self.article.journal, "1111-1111"
+        )
         # if we don't clear the cache we get the old, invalid ISSN
         cache.clear()
         _doi = Identifier.objects.create(
-            id_type="doi",
-            identifier="10.9999/TEST",
-            article=self.article
+            id_type="doi", identifier="10.9999/TEST", article=self.article
         )
 
     def save_settings(self, prefix, journal, settings_dict):
@@ -260,11 +262,11 @@ class EZIDJournalTest(TestCase):
 
     def test_journal_template(self):
         metadata = logic.get_journal_metadata(self.article)
-        metadata['now'] = datetime(2023, 1, 1)
-        metadata['title'] = "This is the test title"
+        metadata["now"] = datetime(2023, 1, 1)
+        metadata["title"] = "This is the test title"
 
-        cref_xml = render_to_string('ezid/journal_content.xml', metadata)
-        self.assertIn(metadata['title'], cref_xml)
+        cref_xml = render_to_string("ezid/journal_content.xml", metadata)
+        self.assertIn(metadata["title"], cref_xml)
         self.assertNotIn(self.article.title, cref_xml)
         self.assertNotIn("abstract", cref_xml)
 
@@ -277,30 +279,28 @@ class EZIDJournalTest(TestCase):
         args = {
             "article_id": self.article.pk,
             "license_xml": kwargs.pop("license_xml", ""),
-            "target_url": target_url, 
-            "download_xml": kwargs.pop("download_xml", DOWNLOAD_XML),           
+            "target_url": target_url,
+            "download_xml": kwargs.pop("download_xml", DOWNLOAD_XML),
         }
+        author = kwargs.pop("author", None)
+        if author is not None:
+            args["orcid"] = author.orcid
         return PAYLOAD.format(
-            self.strip_payload(xml_tmpl.format(**args)),
-            target_url,
-            owner
+            self.strip_payload(xml_tmpl.format(**args)), target_url, owner
         )
 
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_register_doi(self, mock_send):
-        payload = self.get_payload(JOURNAL_XML)
+        payload = self.get_payload(JOURNAL_XML, author=self.article.author_accounts.first())
 
         enabled, success, msg = logic.register_journal_doi(self.article)
 
         mock_send.assert_called_once_with(
-            "PUT",
-            EZID_PATH,
-            payload,
-            EZID_USERNAME,
-            EZID_PASSWORD,
-            EZID_ENDPOINT_URL
+            "PUT", EZID_PATH, payload, EZID_USERNAME, EZID_PASSWORD, EZID_ENDPOINT_URL
         )
 
         self.assertTrue(enabled)
@@ -308,20 +308,17 @@ class EZIDJournalTest(TestCase):
         self.assertEqual(msg, "success: doi:10.9999/TEST | ark:/b9999/test")
 
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_update_doi(self, mock_send):
-        payload = self.get_payload(JOURNAL_XML)
+        payload = self.get_payload(JOURNAL_XML, author=self.article.author_accounts.first())
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
         mock_send.assert_called_once_with(
-            "PUT",
-            EZID_PATH,
-            payload,
-            EZID_USERNAME,
-            EZID_PASSWORD,
-            EZID_ENDPOINT_URL
+            "PUT", EZID_PATH, payload, EZID_USERNAME, EZID_PASSWORD, EZID_ENDPOINT_URL
         )
 
         self.assertTrue(enabled)
@@ -329,68 +326,64 @@ class EZIDJournalTest(TestCase):
         self.assertEqual(msg, "success: doi:10.9999/TEST | ark:/b9999/test")
 
     def test_no_issn(self):
-        setting_handler.save_setting('general', 'journal_issn', self.article.journal, "")
+        setting_handler.save_setting(
+            "general", "journal_issn", self.article.journal, ""
+        )
         cache.clear()
         enabled, success, msg = logic.register_journal_doi(self.article)
 
         self.assertTrue(enabled)
         self.assertFalse(success)
         self.assertEqual(
-            msg,
-            f"Invalid ISSN {self.article.journal.issn} for {self.article.journal}"
+            msg, f"Invalid ISSN {self.article.journal.issn} for {self.article.journal}"
         )
 
     def test_disabled(self):
         setting_handler.save_setting(
-            'plugin:ezid',
-            'ezid_plugin_enable',
-            self.article.journal, False
+            "plugin:ezid", "ezid_plugin_enable", self.article.journal, False
         )
         enabled, _success, _msg = logic.register_journal_doi(self.article)
 
         self.assertFalse(enabled)
 
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_register_bookchapter_doi(self, mock_send):
-        setting_handler.save_setting('plugin:ezid', 'ezid_book_chapter', self.journal, "1")
+        setting_handler.save_setting(
+            "plugin:ezid", "ezid_book_chapter", self.journal, "1"
+        )
         cache.clear()
-        payload = self.get_payload(BOOK_XML)
+        payload = self.get_payload(BOOK_XML, author=self.article.author_accounts.first())
 
         enabled, success, msg = logic.register_journal_doi(self.article)
 
         mock_send.assert_called_once_with(
-            "PUT",
-            EZID_PATH,
-            payload,
-            EZID_USERNAME,
-            EZID_PASSWORD,
-            EZID_ENDPOINT_URL
+            "PUT", EZID_PATH, payload, EZID_USERNAME, EZID_PASSWORD, EZID_ENDPOINT_URL
         )
 
         self.assertTrue(enabled)
         self.assertTrue(success)
         self.assertEqual(msg, "success: doi:10.9999/TEST | ark:/b9999/test")
 
-
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_update_bookchapter_doi(self, mock_send):
-        setting_handler.save_setting('plugin:ezid', 'ezid_book_chapter', self.journal, "1")
+        setting_handler.save_setting(
+            "plugin:ezid", "ezid_book_chapter", self.journal, "1"
+        )
         cache.clear()
-        payload = self.get_payload(BOOK_XML)
+        payload = self.get_payload(BOOK_XML, author=self.article.author_accounts.first())
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
         mock_send.assert_called_once_with(
-            "PUT",
-            EZID_PATH,
-            payload,
-            EZID_USERNAME,
-            EZID_PASSWORD,
-            EZID_ENDPOINT_URL
+            "PUT", EZID_PATH, payload, EZID_USERNAME, EZID_PASSWORD, EZID_ENDPOINT_URL
         )
 
         self.assertTrue(enabled)
@@ -398,25 +391,22 @@ class EZIDJournalTest(TestCase):
         self.assertEqual(msg, "success: doi:10.9999/TEST | ark:/b9999/test")
 
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_with_license_doi(self, mock_send):
         self.article.license = self.license
         self.article.save()
         license_xml = """<program xmlns="http://www.crossref.org/AccessIndicators.xsd">
                             <free_to_read/> <license_ref>https://test.cc.org</license_ref>
                         </program>"""
-        payload = self.get_payload(JOURNAL_XML, license_xml=license_xml)
+        payload = self.get_payload(JOURNAL_XML, license_xml=license_xml, author=self.article.author_accounts.first())
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
         mock_send.assert_called_once_with(
-            "PUT",
-            EZID_PATH,
-            payload,
-            EZID_USERNAME,
-            EZID_PASSWORD,
-            EZID_ENDPOINT_URL
+            "PUT", EZID_PATH, payload, EZID_USERNAME, EZID_PASSWORD, EZID_ENDPOINT_URL
         )
 
         self.assertTrue(enabled)
@@ -425,52 +415,46 @@ class EZIDJournalTest(TestCase):
 
     # test without remote url
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_without_remoteurl_doi(self, mock_send):
         self.article.remote_url = None
         self.article.save()
         payload = self.get_payload(
             JOURNAL_XML,
             target_url=self.article.url,
-            download_xml=""
+            download_xml="",
+            author=self.article.author_accounts.first()
         )
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
         mock_send.assert_called_once_with(
-            "PUT",
-            EZID_PATH,
-            payload,
-            EZID_USERNAME,
-            EZID_PASSWORD,
-            EZID_ENDPOINT_URL
+            "PUT", EZID_PATH, payload, EZID_USERNAME, EZID_PASSWORD, EZID_ENDPOINT_URL
         )
 
         self.assertTrue(enabled)
         self.assertTrue(success)
         self.assertEqual(msg, "success: doi:10.9999/TEST | ark:/b9999/test")
 
-
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_with_empty_license_doi(self, mock_send):
-        self.license.url = '  '
+        self.license.url = "  "
         self.license.save()
         self.article.license = self.license
         self.article.save()
-        payload = self.get_payload(JOURNAL_XML)
+        payload = self.get_payload(JOURNAL_XML, author=self.article.author_accounts.first())
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
         mock_send.assert_called_once_with(
-            "PUT",
-            EZID_PATH,
-            payload,
-            EZID_USERNAME,
-            EZID_PASSWORD,
-            EZID_ENDPOINT_URL
+            "PUT", EZID_PATH, payload, EZID_USERNAME, EZID_PASSWORD, EZID_ENDPOINT_URL
         )
 
         self.assertTrue(enabled)
@@ -478,24 +462,21 @@ class EZIDJournalTest(TestCase):
         self.assertEqual(msg, "success: doi:10.9999/TEST | ark:/b9999/test")
 
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_orcid_url(self, mock_send):
-        author = self.article.authors.all()[0]
-        author.orcid = "https://orcid.org/1234-5678-9012-345X"
+        author = self.article.author_accounts.first()
+        author.orcid = "1234-5678-9012-345X"
         author.save()
 
-        payload = self.get_payload(JOURNAL_XML)
+        payload = self.get_payload(JOURNAL_XML, author=self.article.author_accounts.first())
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
         mock_send.assert_called_once_with(
-            "PUT",
-            EZID_PATH,
-            payload,
-            EZID_USERNAME,
-            EZID_PASSWORD,
-            EZID_ENDPOINT_URL
+            "PUT", EZID_PATH, payload, EZID_USERNAME, EZID_PASSWORD, EZID_ENDPOINT_URL
         )
 
         self.assertTrue(enabled)
@@ -505,23 +486,22 @@ class EZIDJournalTest(TestCase):
 
 class EZIDPreprintTest(TestCase):
     """Test EZID DOI registration for preprints"""
+
     def setUp(self):
         self.user = helpers.create_user(
             "user1@test.edu",
             first_name="User",
             last_name="One",
-            orcid="0000-0001-2345-6789"
+            orcid="0000-0001-2345-6789",
         )
         self.press = helpers.create_press()
         self.repo, self.subject = helpers.create_repository(
-            self.press,
-            [self.user],
-            [self.user]
+            self.press, [self.user], [self.user]
         )
         self.preprint = helpers.create_preprint(self.repo, self.user, self.subject)
-        PreprintVersion.objects.create(preprint=self.preprint,
-                                       version=1,
-                                       file=self.preprint.submission_file)
+        PreprintVersion.objects.create(
+            preprint=self.preprint, version=1, file=self.preprint.submission_file
+        )
         self.preprint.save()
         self.settings = RepoEZIDSettings.objects.create(
             repo=self.repo,
@@ -529,21 +509,20 @@ class EZIDPreprintTest(TestCase):
             ezid_owner="owner",
             ezid_username="username",
             ezid_password="password",
-            ezid_endpoint_url="endpoint.org"
+            ezid_endpoint_url="endpoint.org",
         )
 
     def strip_payload(self, s):
         return re.compile(r"\s+").sub(" ", s).strip()
 
     def get_payload(self, owner="owner"):
+        site_url = self.preprint.repository.site_url()
+        download_url = self.preprint.current_version.file.download_url()
         xml = PREPRINT_XML.format(
-            self.preprint.current_version.file.download_url()
+            self.user.orcid,
+            f"{site_url}{download_url}"
         )
-        return PAYLOAD.format(
-            self.strip_payload(xml),
-            self.preprint.url,
-            owner
-        )
+        return PAYLOAD.format(self.strip_payload(xml), self.preprint.url, owner)
 
     def test_preprint_metadata(self):
         metadata = logic.get_preprint_metadata(self.preprint)
@@ -577,7 +556,7 @@ class EZIDPreprintTest(TestCase):
         self.assertEqual(metadata["group_title"], self.subject.name)
         self.assertEqual(len(metadata["contributors"]), 1)
 
-    @mock.patch.object(logger.PrefixedLoggerAdapter, 'error')
+    @mock.patch.object(logger.PrefixedLoggerAdapter, "error")
     def test_bad_published_doi(self, error_mock):
         self.preprint.doi = "10.15697/TEST"
         self.preprint.save()
@@ -588,14 +567,14 @@ class EZIDPreprintTest(TestCase):
         self.assertFalse("published_doi" in metadata)
         self.assertEqual(metadata["group_title"], self.subject.name)
         self.assertEqual(len(metadata["contributors"]), 1)
-        log_msg = f'{self.preprint} has an invalid Published DOI: {self.preprint.doi}'
+        log_msg = f"{self.preprint} has an invalid Published DOI: {self.preprint.doi}"
         error_mock.assert_called_once_with(log_msg)
 
     def test_preprint_template(self):
         metadata = logic.get_preprint_metadata(self.preprint)
-        metadata['now'] = datetime(2023, 1, 1)
+        metadata["now"] = datetime(2023, 1, 1)
 
-        cref_xml = render_to_string('ezid/posted_content.xml', metadata)
+        cref_xml = render_to_string("ezid/posted_content.xml", metadata)
         self.assertIn(self.preprint.title, cref_xml)
         self.assertIn(self.preprint.abstract, cref_xml)
         self.assertIn("10.50505/preprint_sample_doi_2", cref_xml)
@@ -614,17 +593,21 @@ class EZIDPreprintTest(TestCase):
 
         self.assertTrue(enabled)
         self.assertFalse(success)
-        self.assertEqual(msg, f"{self.preprint} already has a DOI: {self.preprint.preprint_doi}")
+        self.assertEqual(
+            msg, f"{self.preprint} already has a DOI: {self.preprint.preprint_doi}"
+        )
 
     def test_disabled(self):
-        repo2 = Repository.objects.create(press=self.press,
-                                          name='Test Repository 2',
-                                          short_name='testrepo2',
-                                          object_name='Preprint',
-                                          object_name_plural='Preprints',
-                                          publisher='Test Publisher',
-                                          live=True,
-                                          domain="repo2.domain.com",)
+        repo2 = Repository.objects.create(
+            press=self.press,
+            name="Test Repository 2",
+            short_name="testrepo2",
+            object_name="Preprint",
+            object_name_plural="Preprints",
+            publisher="Test Publisher",
+            live=True,
+            domain="repo2.domain.com",
+        )
 
         preprint2 = helpers.create_preprint(repo2, self.user, self.subject)
 
@@ -633,8 +616,10 @@ class EZIDPreprintTest(TestCase):
         self.assertFalse(enabled)
 
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_preprint_update(self, mock_send):
         self.preprint.preprint_doi = "10.9999/TEST"
         path = "id/doi:10.9999/TEST"
@@ -648,7 +633,7 @@ class EZIDPreprintTest(TestCase):
             payload,
             self.settings.ezid_username,
             self.settings.ezid_password,
-            self.settings.ezid_endpoint_url
+            self.settings.ezid_endpoint_url,
         )
 
         self.assertTrue(enabled)
@@ -657,8 +642,10 @@ class EZIDPreprintTest(TestCase):
         self.assertEqual(self.preprint.preprint_doi, "10.9999/TEST")
 
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_preprint_mint(self, mock_send):
         path = "shoulder/shoulder"
         payload = self.get_payload()
@@ -670,7 +657,7 @@ class EZIDPreprintTest(TestCase):
             payload,
             self.settings.ezid_username,
             self.settings.ezid_password,
-            self.settings.ezid_endpoint_url
+            self.settings.ezid_endpoint_url,
         )
 
         self.assertTrue(enabled)
@@ -679,10 +666,12 @@ class EZIDPreprintTest(TestCase):
         self.assertEqual(self.preprint.preprint_doi, "10.9999/TEST")
 
     @freeze_time(FROZEN_DATETIME)
-    @mock.patch('plugins.ezid.logic.send_request',
-                return_value="success: doi:10.9999/TEST | ark:/b9999/test")
+    @mock.patch(
+        "plugins.ezid.logic.send_request",
+        return_value="success: doi:10.9999/TEST | ark:/b9999/test",
+    )
     def test_preprint_orcid_url(self, mock_send):
-        self.user.orcid = "https://orcid.org/0000-0001-2345-6789"
+        self.user.orcid = "0000-0001-2345-6789"
         self.user.save()
         path = "shoulder/shoulder"
         payload = self.get_payload()
@@ -694,7 +683,7 @@ class EZIDPreprintTest(TestCase):
             payload,
             self.settings.ezid_username,
             self.settings.ezid_password,
-            self.settings.ezid_endpoint_url
+            self.settings.ezid_endpoint_url,
         )
 
         self.assertTrue(enabled)

@@ -6,27 +6,26 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('ezid', '0001_initial'),
+        ("ezid", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='repoezidsettings',
-            name='ezid_endpoint_url',
+            model_name="repoezidsettings",
+            name="ezid_endpoint_url",
             field=models.URLField(default=1, max_length=300),
             preserve_default=False,
         ),
         migrations.AddField(
-            model_name='repoezidsettings',
-            name='ezid_password',
+            model_name="repoezidsettings",
+            name="ezid_password",
             field=models.CharField(default=1, max_length=200),
             preserve_default=False,
         ),
         migrations.AddField(
-            model_name='repoezidsettings',
-            name='ezid_username',
+            model_name="repoezidsettings",
+            name="ezid_username",
             field=models.CharField(default=1, max_length=200),
             preserve_default=False,
         ),
