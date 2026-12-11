@@ -295,7 +295,9 @@ class EZIDJournalTest(TestCase):
         return_value="success: doi:10.9999/TEST | ark:/b9999/test",
     )
     def test_register_doi(self, mock_send):
-        payload = self.get_payload(JOURNAL_XML, author=self.article.author_accounts.first())
+        payload = self.get_payload(
+            JOURNAL_XML, author=self.article.author_accounts.first()
+        )
 
         enabled, success, msg = logic.register_journal_doi(self.article)
 
@@ -313,7 +315,9 @@ class EZIDJournalTest(TestCase):
         return_value="success: doi:10.9999/TEST | ark:/b9999/test",
     )
     def test_update_doi(self, mock_send):
-        payload = self.get_payload(JOURNAL_XML, author=self.article.author_accounts.first())
+        payload = self.get_payload(
+            JOURNAL_XML, author=self.article.author_accounts.first()
+        )
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
@@ -356,7 +360,9 @@ class EZIDJournalTest(TestCase):
             "plugin:ezid", "ezid_book_chapter", self.journal, "1"
         )
         cache.clear()
-        payload = self.get_payload(BOOK_XML, author=self.article.author_accounts.first())
+        payload = self.get_payload(
+            BOOK_XML, author=self.article.author_accounts.first()
+        )
 
         enabled, success, msg = logic.register_journal_doi(self.article)
 
@@ -378,7 +384,9 @@ class EZIDJournalTest(TestCase):
             "plugin:ezid", "ezid_book_chapter", self.journal, "1"
         )
         cache.clear()
-        payload = self.get_payload(BOOK_XML, author=self.article.author_accounts.first())
+        payload = self.get_payload(
+            BOOK_XML, author=self.article.author_accounts.first()
+        )
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
@@ -401,7 +409,11 @@ class EZIDJournalTest(TestCase):
         license_xml = """<program xmlns="http://www.crossref.org/AccessIndicators.xsd">
                             <free_to_read/> <license_ref>https://test.cc.org</license_ref>
                         </program>"""
-        payload = self.get_payload(JOURNAL_XML, license_xml=license_xml, author=self.article.author_accounts.first())
+        payload = self.get_payload(
+            JOURNAL_XML,
+            license_xml=license_xml,
+            author=self.article.author_accounts.first(),
+        )
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
@@ -426,7 +438,7 @@ class EZIDJournalTest(TestCase):
             JOURNAL_XML,
             target_url=self.article.url,
             download_xml="",
-            author=self.article.author_accounts.first()
+            author=self.article.author_accounts.first(),
         )
 
         enabled, success, msg = logic.update_journal_doi(self.article)
@@ -449,7 +461,9 @@ class EZIDJournalTest(TestCase):
         self.license.save()
         self.article.license = self.license
         self.article.save()
-        payload = self.get_payload(JOURNAL_XML, author=self.article.author_accounts.first())
+        payload = self.get_payload(
+            JOURNAL_XML, author=self.article.author_accounts.first()
+        )
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
@@ -471,7 +485,9 @@ class EZIDJournalTest(TestCase):
         author.orcid = "1234-5678-9012-345X"
         author.save()
 
-        payload = self.get_payload(JOURNAL_XML, author=self.article.author_accounts.first())
+        payload = self.get_payload(
+            JOURNAL_XML, author=self.article.author_accounts.first()
+        )
 
         enabled, success, msg = logic.update_journal_doi(self.article)
 
@@ -518,10 +534,7 @@ class EZIDPreprintTest(TestCase):
     def get_payload(self, owner="owner"):
         site_url = self.preprint.repository.site_url()
         download_url = self.preprint.current_version.file.download_url()
-        xml = PREPRINT_XML.format(
-            self.user.orcid,
-            f"{site_url}{download_url}"
-        )
+        xml = PREPRINT_XML.format(self.user.orcid, f"{site_url}{download_url}")
         return PAYLOAD.format(self.strip_payload(xml), self.preprint.url, owner)
 
     def test_preprint_metadata(self):
