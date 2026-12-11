@@ -6,6 +6,16 @@ on:
   pull_request:
     branches: [ "main" ]
 
+env:
+  DB: postgres
+  DB_HOST: 127.0.0.1
+  DB_PORT: 5432
+  DB_PASSWORD: test_password!
+  DB_VENDOR: postgres
+  DB_NAME: janeway
+  DB_USER: postgres
+  JANEWAY_SETTINGS_MODULE: core.dev_settings
+
 jobs:
   build:
 
@@ -27,11 +37,8 @@ jobs:
           --health-retries=5
     steps:
     - name: Checkout Janeway
-      uses: actions/checkout@v4
-      with:
-        repository: eScholarship/janeway
-        ref: 'cdl-current-version'
-    - name: Checkout Eschol Plugin
+      run: git clone --branch cdl-current-version --single-branch https://github.com/eScholarship/janeway.git .
+    - name: Checkout EZID Plugin
       uses: actions/checkout@v4
       with:
         path: src/plugins/ezid/
@@ -43,20 +50,32 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install django_q
+        pip install django_q ruff coverage
     - name: Install xmllint
-      run: sudo apt-get install -y libxml2-utils
-    - name: Run Tests
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --fix-missing libxml2-utils
+    - name: Check code formatting with Ruff
+      run: |
+        echo "Running formatting check..."
+        ruff format --check src/plugins/ezid/
+        echo "Formatting check completed."
+    - name: Install Janeway
       working-directory: ./src
-      env:
-        DB: postgres
-        DB_HOST: 127.0.0.1
-        DB_PORT: 5432
-        DB_PASSWORD: test_password!
-        DB_VENDOR: postgres
-        DB_NAME: janeway
-        DB_USER: postgres
-        JANEWAY_SETTINGS_MODULE: core.dev_settings
       run: |
         python manage.py install_janeway --use-defaults
+    - name: Check presence of unmigrated model changes
+      working-directory: ./src
+      run: |
+        echo "Running migration checks..."
+        python manage.py makemigrations ezid --check
+        echo "Migration checks completed."
+    - name: Run Django Tests
+      working-directory: ./src
+      run: |
         python manage.py test ezid
+    - name: Run Django Tests with Coverage
+      working-directory: ./src
+      run: |
+        coverage run --source=plugins/ezid/ --omit=plugins/ezid/migrations/*,plugins/ezid/tests/* ./manage.py test ezid
+        coverage report -m
