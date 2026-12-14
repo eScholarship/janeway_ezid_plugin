@@ -4,6 +4,7 @@ Tasks for refreshing DOIs via Django‑Q.
 This module defines asynchronous task functions used to update
 journal and article DOIs and record their refresh history.
 """
+
 from django.utils import timezone
 from utils.logger import get_logger
 from .models import (
@@ -15,14 +16,16 @@ from .logic import update_journal_doi
 
 logger = get_logger(__name__)
 
+
 def is_refresh_okay(article):
     """
     Determines whether it is okay refresh DOI.
     """
     if article.stage != "Published":
-        return False, f'Skipping. Expected stage Published, actual {article.stage}'
+        return False, f"Skipping. Expected stage Published, actual {article.stage}"
     # TBD waiting for more input on date updated check
     return True, "Okay to proceed"
+
 
 def refresh_article_doi(article, issueh):
     """
@@ -35,7 +38,7 @@ def refresh_article_doi(article, issueh):
         date_refresh=timezone.now(),
     )
     history.save()
-    success = True # The article skipped are not counted towards failures
+    success = True  # The article skipped are not counted towards failures
     is_okay, message = is_refresh_okay(article)
     if is_okay:
         # skip if the article is not published or updated after publishing
@@ -47,9 +50,7 @@ def refresh_article_doi(article, issueh):
 
         success = is_done and is_doi
 
-        history.status = (
-            TaskStatus.SUCCESS if success else TaskStatus.FAILURE
-        )
+        history.status = TaskStatus.SUCCESS if success else TaskStatus.FAILURE
     else:
         history.status = TaskStatus.ABORTED
 
@@ -57,6 +58,7 @@ def refresh_article_doi(article, issueh):
     history.date_completed = timezone.now()
     history.save()
     return success
+
 
 def refresh_issue_doi(issueh_id):
     """
@@ -71,7 +73,7 @@ def refresh_issue_doi(issueh_id):
 
     num_failed = 0
 
-    success = True # if no eligible article to publish
+    success = True  # if no eligible article to publish
     # get the list of articles
     for article in issueh.issue.get_sorted_articles():
         success = refresh_article_doi(article, issueh)
@@ -85,7 +87,5 @@ def refresh_issue_doi(issueh_id):
     issueh.date_completed = timezone.now()
     issueh.save()
 
-    logger.info(
-        f"Completed Running refresh_issue_doi with issue_id={issueh_id}"
-    )
+    logger.info(f"Completed Running refresh_issue_doi with issue_id={issueh_id}")
     return f"DOI refresh complete for Issue {issueh_id}"

@@ -1,10 +1,12 @@
 """
 EZID plugin template tag to normalize ORCID identifiers
 """
+
 import re
 from django import template
 
 register = template.Library()
+
 
 @register.filter
 def normalize_orcid(value):
