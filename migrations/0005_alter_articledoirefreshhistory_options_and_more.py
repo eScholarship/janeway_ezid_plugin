@@ -4,18 +4,25 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('ezid', '0004_rename_issue_pub_articledoirefreshhistory_issue_hist_and_more'),
+        ("ezid", "0004_rename_issue_pub_articledoirefreshhistory_issue_hist_and_more"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='articledoirefreshhistory',
-            options={'ordering': ['-date_refresh'], 'verbose_name': 'Article DOI Refresh History', 'verbose_name_plural': 'Article DOI Refresh Histories'},
+            name="articledoirefreshhistory",
+            options={
+                "ordering": ["-date_refresh"],
+                "verbose_name": "Article DOI Refresh History",
+                "verbose_name_plural": "Article DOI Refresh Histories",
+            },
         ),
         migrations.AlterModelOptions(
-            name='issuedoirefreshhistory',
-            options={'ordering': ['-date_refresh'], 'verbose_name': 'Issue DOI Refresh History', 'verbose_name_plural': 'Issue DOI Refresh Histories'},
+            name="issuedoirefreshhistory",
+            options={
+                "ordering": ["-date_refresh"],
+                "verbose_name": "Issue DOI Refresh History",
+                "verbose_name_plural": "Issue DOI Refresh Histories",
+            },
         ),
     ]
